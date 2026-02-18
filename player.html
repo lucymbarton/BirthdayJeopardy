@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Play Jeopardy! 🎂</title>
+    <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 50%, #0d0d35 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        /* Join Screen */
+        .join-screen {
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .join-screen h1 {
+            font-family: 'Alfa Slab One', serif;
+            font-size: 2rem;
+            color: #ff69b4;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .join-screen p {
+            color: #94a3b8;
+            margin-bottom: 30px;
+        }
+
+        .join-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .join-form input {
+            padding: 18px 20px;
+            font-size: 1.2rem;
+            border: 3px solid #3b82f6;
+            border-radius: 15px;
+            background: rgba(30, 58, 138, 0.5);
+            color: #fff;
+            text-align: center;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .join-form input:focus {
+            border-color: #ff69b4;
+            box-shadow: 0 0 20px rgba(255, 105, 180, 0.3);
+        }
+
+        .join-form input::placeholder {
+            color: #64748b;
+        }
+
+        .join-btn {
+            padding: 18px 40px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            background: linear-gradient(180deg, #ff69b4 0%, #ff1493 100%);
+            color: #fff;
+            border: 3px solid #ffb6c1;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .join-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Game Screen */
+        .game-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            height: 100vh;
+            padding: 20px;
+        }
+
+        .game-screen.active {
+            display: flex;
+        }
+
+        .player-header {
+            text-align: center;
+            width: 100%;
+        }
+
+        .player-name {
+            font-family: 'Alfa Slab One', serif;
+            font-size: 1.8rem;
+            color: #ff69b4;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .player-score {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-top: 5px;
+        }
+
+        .game-status {
+            text-align: center;
+            padding: 20px;
+            width: 100%;
+        }
+
+        .status-text {
+            font-size: 1.2rem;
+            color: #94a3b8;
+        }
+
+        .status-text.active-question {
+            color: #ffd700;
+            font-weight: bold;
+            font-size: 1.4rem;
+        }
+
+        .current-points {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ffd700;
+            margin-top: 10px;
+        }
+
+        /* Buzzer Area */
+        .buzzer-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .buzzer-btn {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            font-size: 2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border: 8px solid;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .buzzer-btn.waiting {
+            background: linear-gradient(180deg, #374151 0%, #1f2937 100%);
+            border-color: #4b5563;
+            color: #6b7280;
+            cursor: not-allowed;
+        }
+
+        .buzzer-btn.ready {
+            background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+            border-color: #f87171;
+            color: #fff;
+            box-shadow: 
+                0 10px 40px rgba(220, 38, 38, 0.5),
+                inset 0 -8px 20px rgba(0,0,0,0.3),
+                inset 0 8px 20px rgba(255,255,255,0.1);
+            animation: pulse-ready 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-ready {
+            0%, 100% { 
+                transform: scale(1);
+                box-shadow: 
+                    0 10px 40px rgba(220, 38, 38, 0.5),
+                    inset 0 -8px 20px rgba(0,0,0,0.3),
+                    inset 0 8px 20px rgba(255,255,255,0.1);
+            }
+            50% { 
+                transform: scale(1.05);
+                box-shadow: 
+                    0 15px 60px rgba(220, 38, 38, 0.7),
+                    inset 0 -8px 20px rgba(0,0,0,0.3),
+                    inset 0 8px 20px rgba(255,255,255,0.1);
+            }
+        }
+
+        .buzzer-btn.ready:active {
+            transform: scale(0.95);
+            box-shadow: 
+                0 5px 20px rgba(220, 38, 38, 0.5),
+                inset 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .buzzer-btn.buzzed {
+            background: linear-gradient(180deg, #ffd700 0%, #f59e0b 100%);
+            border-color: #fde047;
+            color: #1a1a2e;
+            animation: none;
+        }
+
+        .buzzer-btn.wrong {
+            background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%);
+            border-color: #991b1b;
+            color: #fca5a5;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+
+        .buzzer-btn.correct {
+            background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+            border-color: #86efac;
+            color: #fff;
+            animation: celebrate 0.6s ease;
+        }
+
+        @keyframes celebrate {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Result Feedback */
+        .result-feedback {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .result-feedback.visible {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-message {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .result-message.correct {
+            color: #22c55e;
+        }
+
+        .result-message.incorrect {
+            color: #ef4444;
+        }
+
+        .points-change {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .points-change.positive {
+            color: #22c55e;
+        }
+
+        .points-change.negative {
+            color: #ef4444;
+        }
+
+        /* Hide join screen when in game */
+        .join-screen.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Join Screen -->
+    <div class="join-screen" id="joinScreen">
+        <h1>🎂 Lucy's Jeopardy!</h1>
+        <p>Enter your name to join the game</p>
+        <form class="join-form" id="joinForm">
+            <input type="text" id="nameInput" placeholder="Your nickname" maxlength="20" autocomplete="off" required>
+            <button type="submit" class="join-btn">Join Game</button>
+        </form>
+    </div>
+
+    <!-- Game Screen -->
+    <div class="game-screen" id="gameScreen">
+        <div class="player-header">
+            <div class="player-name" id="displayName">Player</div>
+            <div class="player-score">$<span id="displayScore">0</span></div>
+        </div>
+
+        <div class="game-status">
+            <div class="status-text" id="statusText">Waiting for host to select a question...</div>
+            <div class="current-points" id="currentPoints"></div>
+        </div>
+
+        <div class="buzzer-area">
+            <button class="buzzer-btn waiting" id="buzzerBtn" disabled>
+                Wait
+            </button>
+        </div>
+
+        <div class="result-feedback" id="resultFeedback">
+            <div class="result-message" id="resultMessage"></div>
+            <div class="points-change" id="pointsChange"></div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="sounds.js"></script>
+    <script>
+        const socket = io();
+
+        // Elements
+        const joinScreen = document.getElementById('joinScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const joinForm = document.getElementById('joinForm');
+        const nameInput = document.getElementById('nameInput');
+        const displayName = document.getElementById('displayName');
+        const displayScore = document.getElementById('displayScore');
+        const statusText = document.getElementById('statusText');
+        const currentPoints = document.getElementById('currentPoints');
+        const buzzerBtn = document.getElementById('buzzerBtn');
+        const resultFeedback = document.getElementById('resultFeedback');
+        const resultMessage = document.getElementById('resultMessage');
+        const pointsChange = document.getElementById('pointsChange');
+
+        let myName = '';
+        let myScore = 0;
+        let canBuzz = false;
+
+        // Join the game
+        joinForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = nameInput.value.trim();
+            if (name) {
+                socket.emit('player-join', name);
+            }
+        });
+
+        // Successfully joined
+        socket.on('join-success', (data) => {
+            myName = data.name;
+            displayName.textContent = myName;
+            joinScreen.classList.add('hidden');
+            gameScreen.classList.add('active');
+        });
+
+        // Update player scores
+        socket.on('players-update', (players) => {
+            const me = players.find(p => p.name === myName);
+            if (me) {
+                myScore = me.score;
+                displayScore.textContent = myScore;
+            }
+        });
+
+        // Question selected - ready to buzz
+        socket.on('buzzer-ready', (data) => {
+            canBuzz = true;
+            buzzerBtn.disabled = false;
+            buzzerBtn.className = 'buzzer-btn ready';
+            buzzerBtn.textContent = 'BUZZ!';
+            statusText.textContent = `${data.category}`;
+            statusText.className = 'status-text active-question';
+            currentPoints.textContent = `$${data.points}`;
+            resultFeedback.classList.remove('visible');
+            playTickSound(); // Alert player that buzzer is ready
+        });
+
+        // Buzz button pressed
+        buzzerBtn.addEventListener('click', () => {
+            if (canBuzz) {
+                socket.emit('buzz');
+                canBuzz = false;
+            }
+        });
+
+        // Also support tapping anywhere on screen when buzzer is ready
+        document.addEventListener('touchstart', (e) => {
+            if (canBuzz && e.target !== buzzerBtn) {
+                socket.emit('buzz');
+                canBuzz = false;
+            }
+        });
+
+        // Buzz confirmed
+        socket.on('buzz-confirmed', (data) => {
+            buzzerBtn.className = 'buzzer-btn buzzed';
+            buzzerBtn.textContent = data.position === 1 ? 'FIRST!' : `#${data.position}`;
+            buzzerBtn.disabled = true;
+            playBuzzerSound(); // Confirmation sound
+        });
+
+        // Someone else buzzed first
+        socket.on('player-buzzed', (data) => {
+            if (data.name !== myName) {
+                canBuzz = false;
+                buzzerBtn.disabled = true;
+                buzzerBtn.className = 'buzzer-btn waiting';
+                buzzerBtn.textContent = `${data.name}`;
+                statusText.textContent = `${data.name} buzzed in!`;
+            }
+        });
+
+        // Answer result
+        socket.on('answer-result', (data) => {
+            resultFeedback.classList.add('visible');
+            
+            if (data.playerName === myName) {
+                if (data.correct) {
+                    resultMessage.textContent = '🎉 Correct!';
+                    resultMessage.className = 'result-message correct';
+                    buzzerBtn.className = 'buzzer-btn correct';
+                    playCorrectSound(); // Victory sound!
+                } else {
+                    resultMessage.textContent = '❌ Wrong!';
+                    resultMessage.className = 'result-message incorrect';
+                    buzzerBtn.className = 'buzzer-btn wrong';
+                    playWrongSound(); // Sad trombone
+                }
+                pointsChange.textContent = (data.points > 0 ? '+' : '') + '$' + data.points;
+                pointsChange.className = 'points-change ' + (data.points > 0 ? 'positive' : 'negative');
+            } else {
+                resultMessage.textContent = data.correct ? 
+                    `${data.playerName} got it right!` : 
+                    `${data.playerName} got it wrong`;
+                resultMessage.className = 'result-message ' + (data.correct ? 'correct' : 'incorrect');
+                pointsChange.textContent = '';
+            }
+        });
+
+        // Question ended/closed
+        socket.on('question-ended', () => {
+            canBuzz = false;
+            buzzerBtn.disabled = true;
+            buzzerBtn.className = 'buzzer-btn waiting';
+            buzzerBtn.textContent = 'Wait';
+            statusText.textContent = 'Waiting for host to select a question...';
+            statusText.className = 'status-text';
+            currentPoints.textContent = '';
+            
+            setTimeout(() => {
+                resultFeedback.classList.remove('visible');
+            }, 2000);
+        });
+
+        // Prevent zoom on double tap (but allow input fields to work)
+        document.addEventListener('touchend', (e) => {
+            if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    </script>
+</body>
+</html>
+
